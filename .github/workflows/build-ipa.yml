@@ -13,10 +13,10 @@ on:
         type: choice
         options: [artifacts, filebin, both]
       runner:
-        description: "Build machine (use macos-26-intel if macos-latest is stuck in the queue)"
+        description: "Build machine (if macos-latest is stuck in the queue, try macos-15, then macos-26-intel)"
         default: macos-latest
         type: choice
-        options: [macos-latest, macos-26-intel]
+        options: [macos-latest, macos-15, macos-26-intel]
 
 env:
   THEOS: ${{ github.workspace }}/theos
