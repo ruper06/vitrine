@@ -12,13 +12,18 @@ on:
         default: artifacts
         type: choice
         options: [artifacts, filebin, both]
+      runner:
+        description: "Build machine (use macos-26-intel if macos-latest is stuck in the queue)"
+        default: macos-latest
+        type: choice
+        options: [macos-latest, macos-26-intel]
 
 env:
   THEOS: ${{ github.workspace }}/theos
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v5
 
