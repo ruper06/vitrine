@@ -24,6 +24,8 @@ env:
 jobs:
   build:
     runs-on: ${{ inputs.runner || 'macos-latest' }}
+    # A healthy build takes about 10 minutes; a stuck one (the Intel run that died at 48) ends here.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -49,6 +51,22 @@ jobs:
           mkdir -p ipa
           curl -fsSL "${{ inputs.ipa_url }}" -o ipa/spotify.ipa
           case "$(file --mime-type -b ipa/spotify.ipa)" in application/zip|application/x-ios-app) ;; *) echo "::error::Not an IPA"; exit 1 ;; esac
+
+      # The flag table (SGFlagList.m) depends only on Spotify's binary and the script that reads it, so it is
+      # cached under a hash of both: a different Spotify or a changed extract-flags.py misses and regenerates.
+      - name: Flag table cache key
+        id: flagkey
+        run: |
+          BIN="$(unzip -Z1 ipa/spotify.ipa | grep -E '^Payload/[^/]+\.app/Spotify$' | head -1)"
+          [ -n "$BIN" ] || { echo "::error::No Spotify binary in the IPA"; exit 1; }
+          SPOTIFY="$(unzip -p ipa/spotify.ipa "$BIN" | shasum -a 256 | cut -c1-16)"
+          SCRIPT="$(shasum -a 256 scripts/extract-flags.py | cut -c1-16)"
+          echo "key=flaglist-$SPOTIFY-$SCRIPT" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: tweak/Sources/Shared/Flags/SGFlagList.m
+          key: ${{ steps.flagkey.outputs.key }}
 
       - run: make release
 
