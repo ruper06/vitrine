@@ -7,6 +7,10 @@ on:
         description: "Direct link to a decrypted Spotify IPA"
         required: true
         type: string
+      pixie:
+        description: "Build in Pixie, the download manager (see docs/pixie.md)"
+        default: false
+        type: boolean
       upload_method:
         description: "Where to put the result"
         default: artifacts
@@ -68,7 +72,7 @@ jobs:
           path: tweak/Sources/Shared/Flags/SGFlagList.m
           key: ${{ steps.flagkey.outputs.key }}
 
-      - run: make release
+      - run: make release PIXIE=${{ inputs.pixie && '1' || '0' }}
 
       - uses: actions/upload-artifact@v5
         if: inputs.upload_method != 'filebin'
